@@ -13,6 +13,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+internal fun standaloneHailDeviceUid(androidId: String?): String? =
+    androidId?.takeIf { it.isNotBlank() && it != "null" }?.let { "WEAROS_$it" }
+
 internal class HailRuntime private constructor(private val context: Context) {
     data class Snapshot(
         val enabled: Boolean,
@@ -119,7 +122,9 @@ internal class HailRuntime private constructor(private val context: Context) {
                     }
                 } else {
                     val uid = licensing.savedDeviceUid() ?: try {
-                        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+                        standaloneHailDeviceUid(
+                            Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID),
+                        )
                     } catch (_: SecurityException) {
                         Log.e(TAG, "Standalone device identity is inaccessible")
                         null

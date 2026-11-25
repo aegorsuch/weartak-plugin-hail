@@ -40,8 +40,8 @@ read-only access for this project's CI job token.
 
 - HAIL is an optional plugin; core must continue sending ordinary PLI without it.
 - Plugin configuration and licensing are separate from WearTAK core and require fresh setup.
-- Standalone and hosted device identities can differ. The plugin refuses to silently replace an
-  existing pairing identity when WearTAK connects.
+- Standalone pairing uses the WearTAK device identity format. Same-signer identity matching still
+  requires device verification; the plugin never silently replaces an existing pairing identity.
 - Do not log or export HAIL credentials, license tokens, or cached license metadata.
 - Production signing must use the verified WearTAK signing certificate. CI requires its expected
   SHA-256 fingerprint as a protected variable.

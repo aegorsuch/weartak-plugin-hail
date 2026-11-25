@@ -33,6 +33,14 @@ class HailLicensingTest {
     }
 
     @Test
+    fun standaloneUidUsesWearTakFormatAndRejectsMissingIdentity() {
+        assertEquals("WEAROS_a1b2c3", standaloneHailDeviceUid("a1b2c3"))
+        assertEquals(null, standaloneHailDeviceUid(null))
+        assertEquals(null, standaloneHailDeviceUid(""))
+        assertEquals(null, standaloneHailDeviceUid("null"))
+    }
+
+    @Test
     fun refusesToReplaceExistingLicenseIdentityAcrossInstances() {
         assertEquals(HailLicensing.Initialization.READY, licensing.initialize("first"))
         val next = HailLicensing(context, storage, sdk)
