@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WearTAK Hail</string>
+    <string name="settings_title">Hail settings</string>
+    <string name="pairing_status_unavailable">Pairing status unavailable</string>
+    <string name="hail_enabled">Enable Hail</string>
+    <string name="hail_pair">Get pairing code</string>
+    <string name="hail_check_license">Check license</string>
+    <string name="hail_pairing_code">Pairing code: %1$s</string>
+    <string name="hail_save_failed">Could not save Hail setting</string>
+</resources>
