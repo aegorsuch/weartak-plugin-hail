@@ -1,0 +1,17 @@
+.gradle/
+**/build/
+.idea/
+.kotlin/
+local.properties
+signing.properties
+*.iml
+*.apk
+*.log
+*.jks
+*.keystore
+app/libs/weartak-plugin-sdk-debug.aar
+app/libs/weartak-plugin-sdk-release.aar
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
