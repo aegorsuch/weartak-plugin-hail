@@ -4,9 +4,10 @@ include:
     file: /template/artifactory_token_service.yml
 
 variables:
-  GRADLE_BUILD_LAUNCHER_TAG: "2.6.2"
   KUBERNETES_MEMORY_LIMIT: "8Gi"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_COMMAND_LINE_TOOLS_SHA256: "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"
 
 stages:
   - build
@@ -17,16 +18,36 @@ stages:
     - !reference [.artifactory_service_create_token_bash, before_script]
     - export ARTIFACTORY_USER="$GITLAB_USER_EMAIL" ARTIFACTORY_PASSWORD="$CI_JOB_ARTIFACTORY_TOKEN"
 
+.android_sdk_setup:
+  before_script:
+    - |
+      set -euo pipefail
+      test "$(uname -m)" = "x86_64"
+      apt-get update -qq
+      apt-get install -y --no-install-recommends ca-certificates curl unzip
+      curl --fail --silent --show-error --location --retry 3 \
+        --output /tmp/android-command-line-tools.zip \
+        https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+      echo "$ANDROID_COMMAND_LINE_TOOLS_SHA256  /tmp/android-command-line-tools.zip" | sha256sum --check --strict
+      mkdir -p "$ANDROID_HOME/cmdline-tools"
+      unzip -q /tmp/android-command-line-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+      mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+      rm /tmp/android-command-line-tools.zip
+      SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+      "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses <<< "$(printf 'y\n%.0s' {1..100})"
+      "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0"
+
 .release_build:
   extends: .artifactory_credentials
   stage: build
 
-  image:
-    name: ${TAK_REGISTRY_HOST}/devsecops/gradle-build-launcher:17-${GRADLE_BUILD_LAUNCHER_TAG}
-    entrypoint: [""]
+  image: eclipse-temurin:17-jdk-jammy
+  tags:
+    - linux-canary
 
   before_script:
     - !reference [.artifactory_credentials, before_script]
+    - !reference [.android_sdk_setup, before_script]
     - chmod +x gradlew
     - sh ci/build-plugin-sdk.sh
 
@@ -130,14 +151,15 @@ official_release:
 verify_merge_request:
   extends: .artifactory_credentials
   stage: build
-  image:
-    name: ${TAK_REGISTRY_HOST}/devsecops/gradle-build-launcher:17-${GRADLE_BUILD_LAUNCHER_TAG}
-    entrypoint: [""]
+  image: eclipse-temurin:17-jdk-jammy
+  tags:
+    - linux-canary
 
   interruptible: true
 
   before_script:
     - !reference [.artifactory_credentials, before_script]
+    - !reference [.android_sdk_setup, before_script]
     - chmod +x gradlew
     - sh ci/build-plugin-sdk.sh
 
