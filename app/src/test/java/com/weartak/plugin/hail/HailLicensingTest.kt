@@ -1,6 +1,8 @@
 package com.weartak.plugin.hail
 
 import android.content.Context
+import com.google.gson.Gson
+import com.rain.hail.sdk.licensing.PairingCodeResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,6 +32,17 @@ class HailLicensingTest {
         assertEquals(HailLicensing.Initialization.UID_UNAVAILABLE, licensing.initialize(null))
         assertEquals(HailLicensing.State.NOT_READY, licensing.state())
         assertEquals(emptyList<String>(), sdk.initializedUids)
+    }
+
+    @Test
+    fun bundledSdkInitializesAndDecodesPairingResponse() {
+        RainHailLicenseSdk.initialize(context, "WEAROS_test")
+        val response = Gson().fromJson(
+            """{"Success":true,"PairingCode":"123"}""",
+            PairingCodeResponse::class.java,
+        )
+        assertTrue(response.Success)
+        assertEquals("123", response.PairingCode)
     }
 
     @Test

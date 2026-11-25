@@ -72,6 +72,27 @@ class HailPliProviderTest {
         assertEquals(0, encodeCount)
     }
 
+    @Test
+    fun localDisableDuringEncodingSuppressesDetail() {
+        assertTrue(preferences.setEnabled(true))
+        provider = HailPliProvider(preferences, licensing) { _, _ ->
+            assertTrue(preferences.setEnabled(false))
+            "encoded"
+        }
+        assertEquals(PliDetailContractV1.DISABLED, status(provider.buildDetails(snapshot().toBundle())))
+        assertEquals(PliDetailContractV1.OK, status(provider.buildDetails(snapshot(managed = true).toBundle())))
+    }
+
+    @Test
+    fun licenseRevokedDuringEncodingSuppressesDetail() {
+        assertTrue(preferences.setEnabled(true))
+        provider = HailPliProvider(preferences, licensing) { _, _ ->
+            sdk.licensed = false
+            "encoded"
+        }
+        assertEquals(PliDetailContractV1.UNLICENSED, status(provider.buildDetails(snapshot().toBundle())))
+    }
+
     private fun snapshot(managed: Boolean? = null, uid: String = "device") =
         PliSnapshotV1("request", 100L, uid, "TEST", 90L, false, managedHailEnabled = managed)
 

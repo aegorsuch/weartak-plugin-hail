@@ -54,6 +54,13 @@ internal class HailPliProvider(
             Log.e(TAG, "Hail SDK returned an empty detail")
             return PliDetailContractV1.providerResult(PliDetailContractV1.ERROR)
         }
+        if (snapshot.managedHailEnabled != true && preferences.settings().enabled != true) {
+            return PliDetailContractV1.providerResult(PliDetailContractV1.DISABLED)
+        }
+        when (licensing.state()) {
+            HailLicensing.State.VALID, HailLicensing.State.SOFT_EXPIRED -> Unit
+            else -> return PliDetailContractV1.providerResult(PliDetailContractV1.UNLICENSED)
+        }
         return PliDetailContractV1.providerResult(
             PliDetailContractV1.OK,
             listOf(PliDetailV1("__hail", mapOf("version" to "1"), body)),

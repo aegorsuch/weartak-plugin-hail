@@ -37,8 +37,8 @@ internal class HailPluginBinder(
     context: Context,
     private val lifecycle: PluginLifecycleMachine,
     private val runtime: HailRuntime,
+    private val verifier: HailHostVerifier = HailHostVerifier(context.packageManager),
 ) : IWearTakPlugin.Stub() {
-    private val verifier = HailHostVerifier(context.packageManager)
     @Volatile private var host: HailHostVerifier.Host? = null
     @Volatile private var callback: IWearTakHostCallback? = null
     @Volatile private var hostSettings: HostSettingsParcel? = null
@@ -55,7 +55,15 @@ internal class HailPluginBinder(
             ),
         ),
     )
-    private val observer: (HailRuntime.Snapshot) -> Unit = {
+    private val settingsLock = Any()
+    private var observedEnabled: Boolean? = null
+    private val observer: (HailRuntime.Snapshot) -> Unit = { snapshot ->
+        val settingsChanged = synchronized(settingsLock) {
+            val changed = observedEnabled != null && observedEnabled != snapshot.enabled
+            observedEnabled = snapshot.enabled
+            changed
+        }
+        if (settingsChanged) PluginHostNotifier.settingsValuesChanged(TAG, callback)
         PluginHostNotifier.statusChanged(TAG, callback, status())
     }
 
@@ -80,8 +88,7 @@ internal class HailPluginBinder(
     }
 
     override fun initializePlugin(init: PluginInitParcel?, control: IWearTakPluginControl?) {
-        requireApprovedCaller()
-        Log.w(TAG, "Legacy initialization is not supported")
+        initializePluginV2(init, control, null)
     }
 
     override fun initializePluginV2(
@@ -188,7 +195,6 @@ internal class HailPluginBinder(
                 )),
             )
         }
-        if (writesEnabled) PluginHostNotifier.settingsValuesChanged(TAG, callback)
         return result
     }
 
