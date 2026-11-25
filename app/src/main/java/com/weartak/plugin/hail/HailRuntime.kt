@@ -34,7 +34,6 @@ internal class HailRuntime private constructor(private val context: Context) {
     private var hostAttached = false
     private var hostGeneration = 0L
     private var hostIdentityReady = false
-    private var migrationReady = true
     private var pairingGeneration = 0L
     private var message = "Waiting for WearTAK or pairing"
     private var pairingCode: String? = null
@@ -64,18 +63,17 @@ internal class HailRuntime private constructor(private val context: Context) {
         observers.remove(observer)
     }
 
-    fun attachHost(control: IWearTakPluginControl?, extras: Bundle) {
+    fun attachHost(control: IWearTakPluginControl?) {
         val generation = synchronized(lock) {
             hostAttached = true
             hostControl = control
             hostIdentityReady = false
             pairingCode = null
-            migrationReady = importMigration(extras)
-            message = if (migrationReady) "Waiting for WearTAK device identity" else "Migration failed"
+            message = "Waiting for WearTAK device identity"
             ++hostGeneration
         }
         notifyObservers()
-        if (migrationReady) executor.execute { resolveHostIdentity(generation) }
+        executor.execute { resolveHostIdentity(generation) }
     }
 
     fun detachHost() {
@@ -84,14 +82,13 @@ internal class HailRuntime private constructor(private val context: Context) {
             hostAttached = false
             hostControl = null
             hostIdentityReady = false
-            migrationReady = true
             message = "WearTAK disconnected"
         }
         notifyObservers()
     }
 
     fun buildPliDetails(snapshot: Bundle?): Bundle {
-        if (!synchronized(lock) { hostAttached && hostIdentityReady && migrationReady }) {
+        if (!synchronized(lock) { hostAttached && hostIdentityReady }) {
             return com.weartak.plugin.sdk.pli.v1.PliDetailContractV1.providerResult(
                 com.weartak.plugin.sdk.pli.v1.PliDetailContractV1.ERROR,
             )
@@ -157,7 +154,7 @@ internal class HailRuntime private constructor(private val context: Context) {
 
     private fun resolveHostIdentity(generation: Long) {
         val control = synchronized(lock) {
-            if (!hostAttached || generation != hostGeneration || !migrationReady) return
+            if (!hostAttached || generation != hostGeneration) return
             hostControl
         }
         val uid = try {
@@ -264,20 +261,6 @@ internal class HailRuntime private constructor(private val context: Context) {
     } catch (_: SecurityException) {
         Log.w(TAG, "Network state is unavailable")
         false
-    }
-
-    private fun importMigration(extras: Bundle): Boolean {
-        if (!extras.containsKey(HailPreferences.KEY_MIGRATION_VERSION)) return true
-        return when (preferences.importMigration(extras)) {
-            HailPreferences.MigrationResult.IMPORTED,
-            HailPreferences.MigrationResult.ALREADY_IMPORTED,
-            HailPreferences.MigrationResult.LOCAL_SETTINGS_EXIST -> true
-            HailPreferences.MigrationResult.INVALID,
-            HailPreferences.MigrationResult.WRITE_FAILED -> {
-                Log.e(TAG, "Hail settings migration failed")
-                false
-            }
-        }
     }
 
     private fun setMessage(value: String) {

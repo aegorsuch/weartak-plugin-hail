@@ -7,7 +7,7 @@ reports. Plugin can run on a Wear OS watch without requiring the ATAK Companion 
 
 ## Status
 
-Work in progress. Host integration, migration behavior, production signing, and device validation
+Work in progress. Host integration, production signing, and device validation
 must pass before release.
 
 ## Point of Contacts
@@ -39,8 +39,7 @@ read-only access for this project's CI job token.
 ## Developer Notes
 
 - HAIL is an optional plugin; core must continue sending ordinary PLI without it.
-- Plugin configuration is stored separately from WearTAK core. Existing users may need to pair
-  again under the plugin's application identity; legacy core configuration is retained.
+- Plugin configuration and licensing are separate from WearTAK core and require fresh setup.
 - Standalone and hosted device identities can differ. The plugin refuses to silently replace an
   existing pairing identity when WearTAK connects.
 - Do not log or export HAIL credentials, license tokens, or cached license metadata.

@@ -97,7 +97,7 @@ internal class HailPluginBinder(
         host = verified
         pliEnabled = PliDetailContractV1.hostSupportsPliDetails(checkedInit.hostExtras)
         try {
-            runtime.attachHost(control, checkedInit.hostExtras)
+            runtime.attachHost(control)
         } catch (error: RuntimeException) {
             pliEnabled = false
             host = null
