@@ -45,6 +45,9 @@ read-only access for this project's CI job token.
 - Do not log or export HAIL credentials, license tokens, or cached license metadata.
 - Production signing must use the verified WearTAK signing certificate. CI requires its expected
   SHA-256 fingerprint as a protected variable.
+- Host integration accepts `com.aitech.weartak_civ` and `com.weartak.wearos` only when signed
+  with the approved WearTAK certificate. The signature-protected service also requires compatible
+  host and plugin signing certificates; Play app-signing compatibility must be verified separately.
 - See [third-party notices](THIRD_PARTY_NOTICES.md) for HAIL SDK attribution and licensing notes.
 
 ## License
