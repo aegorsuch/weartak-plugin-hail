@@ -5,27 +5,30 @@ import android.util.Log
 import com.weartak.plugin.sdk.model.PluginInitParcel
 import java.security.MessageDigest
 
-internal class HailHostVerifier(private val lookup: (Int) -> CallerIdentity?) {
+internal class HailHostVerifier(private val lookup: (Int, String) -> CallerIdentity?) {
     data class Host(val uid: Int, val packageName: String)
     data class CallerIdentity(val packageUid: Int, val ownsHostPackage: Boolean, val signerDigests: List<ByteArray>)
 
-    constructor(packageManager: PackageManager) : this({ uid -> lookupIdentity(packageManager, uid) })
+    constructor(packageManager: PackageManager) : this({ uid, packageName ->
+        lookupIdentity(packageManager, uid, packageName)
+    })
 
     fun verify(init: PluginInitParcel?, callingUid: Int): Host? {
-        if (init == null || init.hostUid != callingUid || init.hostPackageName != HOST_PACKAGE) {
+        if (init == null || init.hostUid != callingUid || init.hostPackageName !in HOST_PACKAGES) {
             Log.w(TAG, "Host identity did not match initialization")
             return null
         }
-        return if (isTrustedUid(callingUid)) Host(callingUid, HOST_PACKAGE) else null
+        return if (isTrustedUid(callingUid, init.hostPackageName)) Host(callingUid, init.hostPackageName) else null
     }
 
     fun isCaller(host: Host, callingUid: Int): Boolean =
-        host.uid == callingUid && host.packageName == HOST_PACKAGE && isTrustedUid(callingUid)
+        host.uid == callingUid && host.packageName in HOST_PACKAGES && isTrustedUid(callingUid, host.packageName)
 
-    fun isApprovedCaller(callingUid: Int): Boolean = isTrustedUid(callingUid)
+    fun isApprovedCaller(callingUid: Int): Boolean =
+        HOST_PACKAGES.any { isTrustedUid(callingUid, it) }
 
-    private fun isTrustedUid(callingUid: Int): Boolean {
-        val identity = lookup(callingUid)
+    private fun isTrustedUid(callingUid: Int, packageName: String): Boolean {
+        val identity = lookup(callingUid, packageName)
         if (identity == null || !identity.ownsHostPackage ||
             identity.packageUid != callingUid || identity.signerDigests.size != 1
         ) {
@@ -41,15 +44,15 @@ internal class HailHostVerifier(private val lookup: (Int) -> CallerIdentity?) {
 
     companion object {
         private const val TAG = "HailHostVerifier"
-        private const val HOST_PACKAGE = "com.aitech.weartak_civ"
+        private val HOST_PACKAGES = listOf("com.aitech.weartak_civ", "com.weartak.wearos")
         private val APPROVED_HOST_SIGNER =
             "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
                 .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-        private fun lookupIdentity(packageManager: PackageManager, uid: Int): CallerIdentity? {
+        private fun lookupIdentity(packageManager: PackageManager, uid: Int, packageName: String): CallerIdentity? {
             val info = try {
                 @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(HOST_PACKAGE, PackageManager.GET_SIGNING_CERTIFICATES)
+                packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
             } catch (_: PackageManager.NameNotFoundException) {
                 Log.w(TAG, "WearTAK host package is unavailable")
                 return null
@@ -61,7 +64,7 @@ internal class HailHostVerifier(private val lookup: (Int) -> CallerIdentity?) {
             val signatures = info.signingInfo?.apkContentsSigners ?: return null
             return CallerIdentity(
                 packageUid = packageUid,
-                ownsHostPackage = packageManager.getPackagesForUid(uid)?.contains(HOST_PACKAGE) == true,
+                ownsHostPackage = packageManager.getPackagesForUid(uid)?.contains(packageName) == true,
                 signerDigests = signatures.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()) },
             )
         }

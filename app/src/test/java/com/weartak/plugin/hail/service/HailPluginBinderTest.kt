@@ -36,7 +36,7 @@ class HailPluginBinderTest {
         lifecycle.dispatch(PluginLifecycleEvent.BIND_ATTACHED)
         val digest = "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
             .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-        val verifier = HailHostVerifier { uid ->
+        val verifier = HailHostVerifier { uid, _ ->
             HailHostVerifier.CallerIdentity(uid, true, listOf(digest))
         }
         val binder = HailPluginBinder(context, lifecycle, runtime, verifier)
