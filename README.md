@@ -32,6 +32,10 @@ contract shipped with this plugin.
 
 TAK.gov CI is the canonical build and release path. CI packages APKs as
 `WearTAK-Plugin-Hail-<version>-p<pipeline>.apk`.
+CI embeds `5.9.0-p<pipeline>+<commit>` in the APK version name and uses
+`5900000 + CI_PIPELINE_IID` as its version code. The pipeline IID must be between
+1 and 2094100000; missing or invalid CI identity fails the build. Local builds retain
+version name `5.9.0` and version code `2`.
 CI rebuilds the pinned [WearTAK plugin SDK](https://git.tak.gov/weartak-plugins/weartak-plugin-sdk)
 from source and checks both AAR hashes before building the plugin. The SDK project must allow
 read-only access for this project's CI job token.
