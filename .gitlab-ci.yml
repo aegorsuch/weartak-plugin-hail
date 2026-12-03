@@ -9,6 +9,13 @@ variables:
   ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
   ANDROID_COMMAND_LINE_TOOLS_SHA256: "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"
 
+cache:
+  key: "weartak-plugin-gradle-protected"
+  paths:
+    - .gradle/wrapper/
+    - .gradle/caches/
+  policy: pull-push
+
 stages:
   - build
 
@@ -81,7 +88,7 @@ stages:
     - echo "Production signing credentials verified."
 
   script:
-    - ./gradlew --no-daemon -b ci/test-versioning.gradle verifyVersioning
+    - ./gradlew --no-daemon --no-build-cache -b ci/test-versioning.gradle verifyVersioning
     - ./gradlew --no-daemon clean :app:assembleRelease
 
     # Verify APK exists and uses WearTAK production certificate
@@ -166,7 +173,7 @@ verify_merge_request:
     - sh ci/build-plugin-sdk.sh
 
   script:
-    - ./gradlew --no-daemon -b ci/test-versioning.gradle verifyVersioning
+    - ./gradlew --no-daemon --no-build-cache -b ci/test-versioning.gradle verifyVersioning
     - ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
     - |
       APK="$(find app/build/outputs/apk/debug -type f -name '*.apk' | head -1)"

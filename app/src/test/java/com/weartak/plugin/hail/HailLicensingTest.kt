@@ -109,6 +109,28 @@ class HailLicensingTest {
         assertEquals(HailLicensing.State.VALID, result)
     }
 
+    @Test
+    fun validLicenseStoresAndExposesLicenseInfo() {
+        licensing.initialize("device-123")
+        sdk.fakeLicenseInfo = HailLicensing.LicenseInfo(
+            expirationDate = "Tue Sep 30 00:00:00 CDT 2025",
+            softExpirationDate = "Tue Sep 16 00:00:00 CDT 2025",
+            accountNumber = "ACC-99",
+            licenseId = "LIC-1234",
+            deviceId = "device-123",
+        )
+        sdk.checked = true
+        sdk.licensed = true
+        licensing.checkLicense {}
+        sdk.licenseCallback!!(true)
+
+        val info = licensing.licenseInfo()
+        assertEquals("Tue Sep 30 00:00:00 CDT 2025", info.expirationDate)
+        assertEquals("ACC-99", info.accountNumber)
+        assertEquals("LIC-1234", info.licenseId)
+        assertEquals("device-123", info.deviceId)
+    }
+
     private class FakeSdk : HailLicenseSdk {
         val initializedUids = mutableListOf<String>()
         var checked = false
@@ -117,6 +139,7 @@ class HailLicensingTest {
         var expired = false
         var tokenValid = false
         var licenseCallback: ((Boolean) -> Unit)? = null
+        var fakeLicenseInfo = HailLicensing.LicenseInfo()
 
         override fun initialize(context: Context, deviceUid: String) { initializedUids.add(deviceUid) }
         override fun isChecked() = checked
@@ -126,5 +149,6 @@ class HailLicensingTest {
         override fun isTokenValid() = tokenValid
         override fun checkLicense(onResult: (Boolean) -> Unit) { licenseCallback = onResult }
         override fun fetchPairingCode(onResult: (Result<String>) -> Unit) = Unit
+        override fun licenseInfo() = fakeLicenseInfo
     }
 }
