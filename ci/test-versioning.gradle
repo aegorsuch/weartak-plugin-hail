@@ -1,0 +1,41 @@
+apply from: new File(buildFile.parentFile.parentFile, "gradle/hail-versioning.gradle")
+
+tasks.register("verifyVersioning") {
+    doLast {
+        def sha = "11893eaf0123456789abcdef0123456789abcdef"
+        def valid = [CI: "true", CI_PIPELINE_IID: "55", CI_COMMIT_SHA: sha]
+        assert hailVersionFor([:]) == [name: "5.9.0", code: 2]
+        assert hailVersionFor(valid) == [name: "5.9.0-p55+11893eaf", code: 5900055]
+        assert hailVersionFor(valid + [CI_COMMIT_SHORT_SHA: "11893eaf"]).code == 5900055
+        assert hailVersionFor(valid + [CI_PIPELINE_IID: "2094100000"]).code == 2100000000
+
+        def invalid = [
+            [CI: "true"],
+            [GITLAB_CI: "true"],
+            [CI_PIPELINE_IID: "55"],
+            [CI_COMMIT_SHORT_SHA: "11893eaf"],
+            [CI: "true", CI_COMMIT_SHA: sha],
+            [CI: "true", CI_PIPELINE_IID: "55"],
+            valid + [CI_PIPELINE_IID: ""],
+            valid + [CI_PIPELINE_IID: "0"],
+            valid + [CI_PIPELINE_IID: "055"],
+            valid + [CI_PIPELINE_IID: "-1"],
+            valid + [CI_PIPELINE_IID: "2094100001"],
+            valid + [CI_PIPELINE_IID: "999999999999999999999999999999999"],
+            valid + [CI_COMMIT_SHA: ""],
+            valid + [CI_COMMIT_SHA: "11893eaf"],
+            valid + [CI_COMMIT_SHA: "g1893eaf0123456789abcdef0123456789abcdef"],
+            valid + [CI_COMMIT_SHORT_SHA: ""],
+            valid + [CI_COMMIT_SHORT_SHA: "deadbeef"]
+        ]
+        invalid.each { env ->
+            def rejected = false
+            try {
+                hailVersionFor(env)
+            } catch (org.gradle.api.GradleException expected) {
+                rejected = true
+            }
+            assert rejected : "Invalid CI identity accepted: ${env}"
+        }
+    }
+}

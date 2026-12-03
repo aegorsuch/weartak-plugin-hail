@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.0.21"
 }
 
+apply(from = rootProject.file("gradle/hail-versioning.gradle"))
+val hailVersion = extra["hailVersion"] as Map<*, *>
+
 android {
     namespace = "com.weartak.plugin.hail"
     compileSdk = 34
@@ -11,8 +14,8 @@ android {
         applicationId = "com.weartak.plugin.hail"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
-        versionName = "5.9.0"
+        versionCode = hailVersion["code"] as Int
+        versionName = hailVersion["name"] as String
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

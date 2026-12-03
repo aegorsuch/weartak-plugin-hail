@@ -1,0 +1,31 @@
+def baseVersionName = "5.9.0"
+def baseVersionCode = 5900000
+def maxVersionCode = 2100000000
+
+ext.hailVersionFor = { Map<String, String> environment ->
+    def identityKeys = ["CI", "GITLAB_CI", "CI_PIPELINE_IID", "CI_COMMIT_SHA", "CI_COMMIT_SHORT_SHA"]
+    if (!identityKeys.any { environment.containsKey(it) }) {
+        return [name: baseVersionName, code: 2]
+    }
+
+    def iid = environment["CI_PIPELINE_IID"]
+    def sha = environment["CI_COMMIT_SHA"]
+    def shortSha = environment["CI_COMMIT_SHORT_SHA"]
+    if (iid == null || !(iid ==~ /[1-9][0-9]*/)) {
+        throw new GradleException("CI_PIPELINE_IID must be a positive decimal integer without leading zeros")
+    }
+    if (sha == null || !(sha ==~ /[0-9a-f]{40}/)) {
+        throw new GradleException("CI_COMMIT_SHA must be a full lowercase 40-character hexadecimal SHA")
+    }
+    if (shortSha != null && shortSha != sha.substring(0, 8)) {
+        throw new GradleException("CI_COMMIT_SHORT_SHA must match the first 8 characters of CI_COMMIT_SHA")
+    }
+    def pipeline = new BigInteger(iid)
+    if (pipeline > maxVersionCode - baseVersionCode) {
+        throw new GradleException("CI_PIPELINE_IID exceeds the Android versionCode limit")
+    }
+    return [name: "${baseVersionName}-p${iid}+${sha.substring(0, 8)}".toString(),
+            code: baseVersionCode + pipeline.intValue()]
+}
+
+ext.hailVersion = hailVersionFor(System.getenv())
