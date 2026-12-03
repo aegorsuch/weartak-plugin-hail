@@ -15,6 +15,7 @@ internal interface HailLicenseSdk {
     fun isTokenValid(): Boolean
     fun checkLicense(onResult: (Boolean) -> Unit)
     fun fetchPairingCode(onResult: (Result<String>) -> Unit)
+    fun licenseInfo(): HailLicensing.LicenseInfo = HailLicensing.LicenseInfo()
 }
 
 internal object RainHailLicenseSdk : HailLicenseSdk {
@@ -42,6 +43,14 @@ internal object RainHailLicenseSdk : HailLicenseSdk {
                 onResult(Result.failure(IllegalStateException("Hail pairing request failed")))
         })
     }
+
+    override fun licenseInfo(): HailLicensing.LicenseInfo = HailLicensing.LicenseInfo(
+        expirationDate = LicensingManager.expirationDate?.toString(),
+        softExpirationDate = LicensingManager.softExpirationDate?.toString(),
+        accountNumber = LicensingManager.accountNumber,
+        licenseId = LicensingManager.licenseId,
+        deviceId = LicensingManager.deviceId,
+    )
 }
 
 internal class HailLicensing(
@@ -51,6 +60,14 @@ internal class HailLicensing(
 ) {
     enum class Initialization { READY, UID_UNAVAILABLE, IDENTITY_CONFLICT, WRITE_FAILED }
     enum class State { NOT_READY, NOT_CHECKED, CHECKING, VALID, SOFT_EXPIRED, EXPIRED, INVALID }
+
+    data class LicenseInfo(
+        val expirationDate: String? = null,
+        val softExpirationDate: String? = null,
+        val accountNumber: String? = null,
+        val licenseId: String? = null,
+        val deviceId: String? = null,
+    )
 
     private var initializedUid: String? = null
     private var checking = false
@@ -109,6 +126,11 @@ internal class HailLicensing(
                     if (!checking || generation != checkGeneration) return@callback
                     checking = false
                     lastCheckInvalid = !valid
+                    if (valid) {
+                        val current = sdk.licenseInfo()
+                        val effectiveDeviceId = current.deviceId ?: initializedUid ?: savedDeviceUid()
+                        saveLicenseInfo(current.copy(deviceId = effectiveDeviceId))
+                    }
                     state()
                 }
                 onResult(result)
@@ -129,8 +151,34 @@ internal class HailLicensing(
         sdk.fetchPairingCode(onResult)
     }
 
+    fun licenseInfo(): LicenseInfo = synchronized(lock) {
+        val deviceId = preferences.getString(KEY_DEVICE_ID, null) ?: initializedUid ?: savedDeviceUid()
+        LicenseInfo(
+            expirationDate = preferences.getString(KEY_EXPIRATION_DATE, null),
+            softExpirationDate = preferences.getString(KEY_SOFT_EXPIRATION_DATE, null),
+            accountNumber = preferences.getString(KEY_ACCOUNT_NUMBER, null),
+            licenseId = preferences.getString(KEY_LICENSE_ID, null),
+            deviceId = deviceId,
+        )
+    }
+
+    private fun saveLicenseInfo(info: LicenseInfo) {
+        preferences.edit()
+            .putString(KEY_EXPIRATION_DATE, info.expirationDate)
+            .putString(KEY_SOFT_EXPIRATION_DATE, info.softExpirationDate)
+            .putString(KEY_ACCOUNT_NUMBER, info.accountNumber)
+            .putString(KEY_LICENSE_ID, info.licenseId)
+            .putString(KEY_DEVICE_ID, info.deviceId)
+            .apply()
+    }
+
     companion object {
         private const val KEY_LICENSE_UID = "license_device_uid"
+        private const val KEY_EXPIRATION_DATE = "license_expiration_date"
+        private const val KEY_SOFT_EXPIRATION_DATE = "license_soft_expiration_date"
+        private const val KEY_ACCOUNT_NUMBER = "license_account_number"
+        private const val KEY_LICENSE_ID = "license_license_id"
+        private const val KEY_DEVICE_ID = "license_device_id"
         private val lock = Any()
     }
 }

@@ -22,6 +22,7 @@ internal class HailRuntime private constructor(private val context: Context) {
         val licenseState: HailLicensing.State,
         val message: String,
         val pairingCode: String? = null,
+        val licenseInfo: HailLicensing.LicenseInfo? = null,
     ) {
         override fun toString(): String = "HailRuntime.Snapshot([redacted])"
     }
@@ -54,7 +55,13 @@ internal class HailRuntime private constructor(private val context: Context) {
     }
 
     fun snapshot(): Snapshot = synchronized(lock) {
-        Snapshot(preferences.settings().enabled ?: false, licensing.state(), message, pairingCode)
+        Snapshot(
+            enabled = preferences.settings().enabled ?: false,
+            licenseState = licensing.state(),
+            message = message,
+            pairingCode = pairingCode,
+            licenseInfo = licensing.licenseInfo(),
+        )
     }
 
     fun addObserver(observer: (Snapshot) -> Unit) {
