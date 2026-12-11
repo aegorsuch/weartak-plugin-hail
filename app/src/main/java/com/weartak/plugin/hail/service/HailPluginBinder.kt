@@ -75,7 +75,7 @@ internal class HailPluginBinder(
         requireApprovedCaller()
         return PluginInfoParcel(
             pluginId = BuildConfig.APPLICATION_ID,
-            displayName = "WearTAK Hail",
+            displayName = "HAIL",
             versionName = BuildConfig.VERSION_NAME,
             packageName = BuildConfig.APPLICATION_ID,
             description = "Hail licensing and position detail",
