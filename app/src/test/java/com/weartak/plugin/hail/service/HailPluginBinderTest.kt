@@ -1,11 +1,13 @@
 package com.weartak.plugin.hail.service
 
+import android.content.ComponentName
 import android.content.Context
 import android.os.Binder
 import android.os.Bundle
 import com.weartak.plugin.hail.BuildConfig
 import com.weartak.plugin.hail.HailHostVerifier
 import com.weartak.plugin.hail.HailRuntime
+import com.weartak.plugin.hail.MainActivity
 import com.weartak.plugin.sdk.aidl.IWearTakHostCallback
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleEvent
 import com.weartak.plugin.sdk.lifecycle.PluginLifecycleMachine
@@ -28,6 +30,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class HailPluginBinderTest {
     @Test
+    fun applicationAndLauncherUsePluginLabel() {
+        val context = RuntimeEnvironment.getApplication()
+        val packageManager = context.packageManager
+        val activity = packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
+        assertEquals("HAIL", context.applicationInfo.loadLabel(packageManager).toString())
+        assertEquals("WearTAK Plugin HAIL", activity.loadLabel(packageManager).toString())
+    }
+
+    @Test
     fun localAndHostedChangesNotifyHostAfterLegacyInitialization() {
         val context = RuntimeEnvironment.getApplication()
         assertTrue(context.getSharedPreferences("hail", Context.MODE_PRIVATE).edit().clear().commit())
@@ -41,6 +52,7 @@ class HailPluginBinderTest {
         }
         val binder = HailPluginBinder(context, lifecycle, runtime, verifier)
         try {
+            assertEquals("HAIL", binder.getPluginInfo().displayName)
             binder.initializePlugin(
                 PluginInitParcel("com.aitech.weartak_civ", Binder.getCallingUid(), BuildConfig.APPLICATION_ID),
                 null,
