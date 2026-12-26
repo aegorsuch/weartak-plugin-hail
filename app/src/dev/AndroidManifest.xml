@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <permission
+        android:name="com.weartak.plugin.permission.BIND_PLUGIN"
+        tools:node="remove" />
+    <queries>
+        <package android:name="com.weartak.wearos.dev" />
+    </queries>
+</manifest>

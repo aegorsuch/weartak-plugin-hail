@@ -44,9 +44,16 @@ internal class HailHostVerifier(private val lookup: (Int, String) -> CallerIdent
 
     companion object {
         private const val TAG = "HailHostVerifier"
-        private val HOST_PACKAGES = listOf("com.aitech.weartak_civ", "com.weartak.wearos")
-        private val APPROVED_HOST_SIGNER =
+        private val HOST_PACKAGES = if (BuildConfig.BUILD_TYPE == "dev") {
+            listOf("com.weartak.wearos.dev")
+        } else {
+            listOf("com.aitech.weartak_civ", "com.weartak.wearos")
+        }
+        private val APPROVED_HOST_SIGNER = (if (BuildConfig.BUILD_TYPE == "dev") {
+            "a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830"
+        } else {
             "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+        })
                 .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
         private fun lookupIdentity(packageManager: PackageManager, uid: Int, packageName: String): CallerIdentity? {

@@ -17,6 +17,7 @@ android {
         targetSdk = 34
         versionCode = hailVersion["code"] as Int
         versionName = hailVersion["name"] as String
+        manifestPlaceholders["pluginServicePermission"] = "com.weartak.plugin.permission.BIND_PLUGIN"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -26,6 +27,13 @@ android {
         }
         release {
             isMinifyEnabled = false
+        }
+        create("dev") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            signingConfig = null
+            manifestPlaceholders["pluginServicePermission"] = "com.weartak.wearos.dev.permission.BIND_PLUGIN"
         }
     }
 
@@ -56,12 +64,19 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("dev")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(1) }
+    }
+}
+
 apply(from = rootProject.file("gradle/weartak-sideload-debug.gradle"))
 apply(from = rootProject.file("gradle/weartak-sideload-production.gradle"))
 
 dependencies {
     debugImplementation(files("libs/weartak-plugin-sdk-debug.aar"))
     releaseImplementation(files("libs/weartak-plugin-sdk-release.aar"))
+    "devImplementation"(files("libs/weartak-plugin-sdk-release.aar"))
     implementation(files("libs/hail-sdk.aar"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")

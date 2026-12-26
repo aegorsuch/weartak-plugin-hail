@@ -12,9 +12,17 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class HailHostVerifierTest {
-    private val digest = "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+    private val digest = (if (BuildConfig.BUILD_TYPE == "dev") {
+        "a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830"
+    } else {
+        "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+    })
         .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-    private val packages = listOf("com.aitech.weartak_civ", "com.weartak.wearos")
+    private val packages = if (BuildConfig.BUILD_TYPE == "dev") {
+        listOf("com.weartak.wearos.dev")
+    } else {
+        listOf("com.aitech.weartak_civ", "com.weartak.wearos")
+    }
     private fun init(packageName: String) = PluginInitParcel(packageName, 123, "com.weartak.plugin.hail")
 
     @Test
@@ -67,6 +75,7 @@ class HailHostVerifierTest {
 
     @Test
     fun verifiesDeclaredPackageRatherThanAnotherInstalledHost() {
+        if (packages.size < 2) return
         var trustedPackage = packages[0]
         val verifier = HailHostVerifier { uid, packageName ->
             HailHostVerifier.CallerIdentity(uid, packageName == trustedPackage, listOf(digest))
@@ -78,5 +87,19 @@ class HailHostVerifierTest {
         assertFalse(verifier.isCaller(host, 123))
         assertNull(verifier.verify(init(packages[0]), 123))
         assertNotNull(verifier.verify(init(packages[1]), 123))
+    }
+
+    @Test
+    fun rejectsOtherBuildsHostAndSigner() {
+        val otherPackage = if (BuildConfig.BUILD_TYPE == "dev") "com.weartak.wearos" else "com.weartak.wearos.dev"
+        val otherDigest = (if (BuildConfig.BUILD_TYPE == "dev") {
+            "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+        } else {
+            "a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830"
+        }).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val verifier = HailHostVerifier { uid, _ -> HailHostVerifier.CallerIdentity(uid, true, listOf(digest)) }
+        assertNull(verifier.verify(init(otherPackage), 123))
+        val wrongSigner = HailHostVerifier { uid, _ -> HailHostVerifier.CallerIdentity(uid, true, listOf(otherDigest)) }
+        assertNull(wrongSigner.verify(init(packages[0]), 123))
     }
 }

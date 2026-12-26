@@ -34,8 +34,9 @@ class HailPluginBinderTest {
         val context = RuntimeEnvironment.getApplication()
         val packageManager = context.packageManager
         val activity = packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
-        assertEquals("HAIL", context.applicationInfo.loadLabel(packageManager).toString())
-        assertEquals("WearTAK Plugin HAIL", activity.loadLabel(packageManager).toString())
+        val suffix = if (BuildConfig.BUILD_TYPE == "dev") " Dev" else ""
+        assertEquals("HAIL$suffix", context.applicationInfo.loadLabel(packageManager).toString())
+        assertEquals("WearTAK Plugin HAIL$suffix", activity.loadLabel(packageManager).toString())
     }
 
     @Test
@@ -45,7 +46,11 @@ class HailPluginBinderTest {
         val runtime = HailRuntime.get(context)
         val lifecycle = PluginLifecycleMachine()
         lifecycle.dispatch(PluginLifecycleEvent.BIND_ATTACHED)
-        val digest = "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+        val digest = (if (BuildConfig.BUILD_TYPE == "dev") {
+            "a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830"
+        } else {
+            "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
+        })
             .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val verifier = HailHostVerifier { uid, _ ->
             HailHostVerifier.CallerIdentity(uid, true, listOf(digest))
@@ -54,7 +59,11 @@ class HailPluginBinderTest {
         try {
             assertEquals("HAIL", binder.getPluginInfo().displayName)
             binder.initializePlugin(
-                PluginInitParcel("com.aitech.weartak_civ", Binder.getCallingUid(), BuildConfig.APPLICATION_ID),
+                PluginInitParcel(
+                    if (BuildConfig.BUILD_TYPE == "dev") "com.weartak.wearos.dev" else "com.aitech.weartak_civ",
+                    Binder.getCallingUid(),
+                    BuildConfig.APPLICATION_ID,
+                ),
                 null,
             )
             assertTrue(binder.getCapabilities().hostedSettingsUi)
