@@ -66,7 +66,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("dev")) { variant ->
-        variant.outputs.forEach { it.versionCode.set(1) }
+        variant.outputs.forEach { it.versionCode.set(hailVersion["code"] as Int) }
     }
 }
 
