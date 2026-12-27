@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HAIL</string>
-    <string name="launcher_name">WearTAK Plugin HAIL</string>
+    <string name="app_name">Hail</string>
+    <string name="launcher_name">WearTAK Plugin Hail</string>
     <string name="settings_title">Hail settings</string>
     <string name="pairing_status_unavailable">Pairing status unavailable</string>
     <string name="hail_enabled">Enable Hail</string>

@@ -35,8 +35,8 @@ class HailPluginBinderTest {
         val packageManager = context.packageManager
         val activity = packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         val suffix = if (BuildConfig.BUILD_TYPE == "dev") " Dev" else ""
-        assertEquals("HAIL$suffix", context.applicationInfo.loadLabel(packageManager).toString())
-        assertEquals("WearTAK Plugin HAIL$suffix", activity.loadLabel(packageManager).toString())
+        assertEquals("Hail$suffix", context.applicationInfo.loadLabel(packageManager).toString())
+        assertEquals("WearTAK Plugin Hail$suffix", activity.loadLabel(packageManager).toString())
     }
 
     @Test
@@ -57,7 +57,8 @@ class HailPluginBinderTest {
         }
         val binder = HailPluginBinder(context, lifecycle, runtime, verifier)
         try {
-            assertEquals("HAIL", binder.getPluginInfo().displayName)
+            val pluginName = if (BuildConfig.BUILD_TYPE == "dev") "Hail Dev" else "Hail"
+            assertEquals(pluginName, binder.getPluginInfo().displayName)
             binder.initializePlugin(
                 PluginInitParcel(
                     if (BuildConfig.BUILD_TYPE == "dev") "com.weartak.wearos.dev" else "com.aitech.weartak_civ",

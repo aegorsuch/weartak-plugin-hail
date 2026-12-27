@@ -7,6 +7,7 @@ import android.util.Log
 import com.weartak.plugin.hail.BuildConfig
 import com.weartak.plugin.hail.HailHostVerifier
 import com.weartak.plugin.hail.HailRuntime
+import com.weartak.plugin.hail.R
 import com.weartak.plugin.sdk.WearTakPluginContract
 import com.weartak.plugin.sdk.aidl.IWearTakHostCallback
 import com.weartak.plugin.sdk.aidl.IWearTakPlugin
@@ -39,6 +40,7 @@ internal class HailPluginBinder(
     private val runtime: HailRuntime,
     private val verifier: HailHostVerifier = HailHostVerifier(context.packageManager),
 ) : IWearTakPlugin.Stub() {
+    private val displayName = context.getString(R.string.app_name)
     @Volatile private var host: HailHostVerifier.Host? = null
     @Volatile private var callback: IWearTakHostCallback? = null
     @Volatile private var hostSettings: HostSettingsParcel? = null
@@ -75,7 +77,7 @@ internal class HailPluginBinder(
         requireApprovedCaller()
         return PluginInfoParcel(
             pluginId = BuildConfig.APPLICATION_ID,
-            displayName = "HAIL",
+            displayName = displayName,
             versionName = BuildConfig.VERSION_NAME,
             packageName = BuildConfig.APPLICATION_ID,
             description = "Hail licensing and position detail",
